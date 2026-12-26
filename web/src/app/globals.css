@@ -1,0 +1,117 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-manrope), var(--font-georgian), ui-sans-serif, system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--brand);
+  --color-primary-foreground: var(--brand-ink);
+  --color-secondary: var(--muted);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--muted);
+  --color-accent-foreground: var(--foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-mid: var(--brand-mid);
+  --color-brand-mid-ink: var(--brand-mid-ink);
+  --color-group: var(--group);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+}
+
+/* Neutral grays and one deep green, used for the main button, the open job, the active tab and how well a group matches. Amber warns, red means closed. */
+:root {
+  color-scheme: light;
+  --background: #f4f6f5;
+  --foreground: #1a211e;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --muted: #e8ecea;
+  --muted-foreground: #56615c;
+  --border: #dde3e0;
+  --input: #84908a;
+  --brand: #1d5c45;
+  --brand-ink: #ffffff;
+  --brand-soft: #dcebe4;
+  --brand-mid: #a5d0bc;
+  --brand-mid-ink: #12382a;
+  --group: #dfe6e2;
+  --shine: #ecf1ee;
+  --ring: var(--brand);
+  --destructive: #b42318;
+  --good: #12694a;
+  --warn: #8f5200;
+  --warn-soft: #fdf1dc;
+}
+.dark {
+  color-scheme: dark;
+  --background: #191d1c;
+  --foreground: #e5e9e7;
+  --card: #212726;
+  --popover: #2a312f;
+  --muted: #2d3533;
+  --muted-foreground: #a6b0ac;
+  --border: #343d3a;
+  --input: #707c78;
+  --brand: #7fcaa6;
+  --brand-ink: #10241b;
+  --brand-soft: #264036;
+  --brand-mid: #3b7059;
+  --brand-mid-ink: #ffffff;
+  --group: #2f3936;
+  --shine: #46534f;
+  --destructive: #ff9a90;
+  --good: #7fd3ab;
+  --warn: #f0b860;
+  --warn-soft: #362c1e;
+}
+
+@utility skeleton {
+  background: var(--group) linear-gradient(100deg, transparent 35%, var(--shine) 50%, transparent 65%) no-repeat 150% 0 / 200% 100%;
+  @media (prefers-reduced-motion: no-preference) { animation: skeleton 1.6s ease-in-out infinite; }
+}
+@keyframes skeleton {
+  from { background-position-x: 150%; }
+  to { background-position-x: -50%; }
+}
+
+@layer base {
+  * { @apply border-border; }
+  html { scroll-padding-top: 5rem; }   /* the menu stays on top, so jumps must stop below it */
+  body { @apply bg-background text-foreground font-sans; }
+  h1, h2, h3 { text-wrap: balance; letter-spacing: -0.02em; }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  select {
+    appearance: none;
+    background: var(--background) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238b939b' stroke-width='2'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 0.75rem center;
+  }
+  button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: pointer; }
+}
+/* On phones an open job covers the page, so what lies underneath can't be reached or scrolled. */
+@media (width < 64rem) {
+  body:has([data-job-open]) { overflow: hidden; }
+  body:has([data-job-open]) > header { visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

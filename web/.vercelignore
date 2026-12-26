@@ -1,0 +1,9 @@
+e2e
+test-results
+playwright-report
+playwright.config.ts
+vitest.config.ts
+*.test.ts
+.env*
+.next
+node_modules

@@ -1,0 +1,35 @@
+# Everything you might want to change lives here.
+
+max_age_days = 21      # older jobs are removed, counted from the earliest known date
+history_days = 90      # how long a sent job is remembered
+recheck_days = 3       # later runs re-read this many days so late posts aren't missed
+
+[ai]
+model = "gemini-3.5-flash-lite"   # must have a free tier
+batch = 12                        # jobs per request
+requests_per_minute = 12          # check your own limits in Google AI Studio
+max_requests = 100                # stop here; the rest is shown as "not scored"
+
+# Where to look, for each role. An example: add your own. Read a source's terms and robots.txt before adding it.
+[search.developer]
+exclude_companies = []                             # never shown, also when only named in the title or link
+telegram = []                                      # public channels, by name
+sites = ["himalayas", "remoteok", "hackernews"]
+companies = ["ashby/supabase/Supabase"]            # companies' own job feeds: "system/name/Shown name"
+
+[search.designer]
+exclude_companies = []
+telegram = []
+sites = ["himalayas", "remoteok"]
+companies = ["ashby/linear/Linear", "greenhouse/gitlab/GitLab"]
+
+# An invented person. Keep yours free of names, emails and employers: this text goes to Gemini.
+[profile]
+role = "developer"
+level = "senior"
+years = 5
+skills = ["TypeScript", "React", "Next.js", "Node.js", "Python", "LLM apps"]
+languages = ["English", "Georgian"]
+work_modes = ["remote"]
+city = "Tbilisi"
+wishes = "Product work with more frontend than backend. No agencies."
