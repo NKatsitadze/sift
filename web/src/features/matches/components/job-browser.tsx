@@ -12,6 +12,7 @@ import { ResizeHandle } from './resize-handle';
 import { useShortcuts } from '../hooks/use-shortcuts';
 import { PANES } from '../lib/list-width';
 import { groupByLevel, matchLevel } from '../lib/match-level';
+import { researchUrl } from '../lib/research';
 import { safeUrl } from '../lib/view';
 
 import type { OpenGroups } from '../hooks/use-open-groups';
@@ -54,7 +55,9 @@ export function JobBrowser(props: Props) {
   const next = goTo(siblings.slice(at + 1).find(isListed));
   const link = match && safeUrl(match.job.url);
   useShortcuts(match ? {
-    j: next, k: previous, o: () => { if (link) window.open(link, '_blank', 'noopener,noreferrer'); }, ...keys(match),
+    j: next, k: previous, o: () => { if (link) window.open(link, '_blank', 'noopener,noreferrer'); },
+    i: () => { window.open(researchUrl(match.job), '_blank', 'noopener,noreferrer'); },
+    ...keys(match),
   } : {});
 
   const list = useRef<HTMLDivElement>(null);

@@ -1,8 +1,12 @@
-import { TriangleAlertIcon } from 'lucide-react';
+import { SearchIcon, TriangleAlertIcon } from 'lucide-react';
+
+import { Button } from '@/shared/components/ui/button';
 
 import { JobDescription } from './job-description';
 import { JobSummary } from './job-summary';
+import { KeyHint } from './key-hint';
 import { SourceLinks } from './source-links';
+import { researchUrl } from '../lib/research';
 import { companyUrl } from '../lib/view';
 
 import type { Match } from '../lib/types';
@@ -28,6 +32,12 @@ export function JobDetail({ match, today, children }: Props) {
             </a>
           ) : null}
         </p>
+        <Button asChild variant="outline" className="mt-3 h-11 bg-card lg:h-9">
+          <a href={researchUrl(job)} target="_blank" rel="noopener noreferrer" aria-keyshortcuts="i">
+            <SearchIcon aria-hidden />{job.company.trim() ? 'Research company' : 'Research this job'}
+            <span className="sr-only"> (opens in a new tab)</span><KeyHint>I</KeyHint>
+          </a>
+        </Button>
         {job.pageState === 'closed' ? <p className="mt-2 font-semibold text-destructive">This job is closed.</p> : null}
         {match.resent ? <p className="mt-2 text-sm font-semibold text-good">Now open to Georgia. You saw an earlier version for other countries.</p> : null}
       </div>

@@ -182,7 +182,8 @@ test('every link to the outside world explains itself instead', async ({ page, c
   }
   await page.goto('/');
   await open(page, 'Senior Frontend Engineer');
-  for (const [name, heading] of [['Open job', 'This job is invented'], ['Company info', 'This company is invented'], ['Demo job board A', 'This job board is invented']] as const) {
+  for (const [name, heading] of [['Open job', 'This job is invented'], ['Company info', 'This company is invented'], ['Research company', 'This company is invented'],
+    ['Demo job board A', 'This job board is invented']] as const) {
     const [tab] = await Promise.all([context.waitForEvent('page'), page.getByRole('link', { name }).click()]);
     await expect(tab.getByRole('heading', { level: 1 })).toHaveText(heading);
     await accessible(tab);

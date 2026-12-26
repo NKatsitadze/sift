@@ -19,7 +19,7 @@ export function DemoMatches() {
       hidden={hidden}
       today={today}
       updated={`Updated ${dateTime(lastRun(today))}.`}
-      footer={<p className="px-2 max-lg:hidden sm:px-3">Keys: J next, K previous, S save, A applied, X not for me, O open job.</p>}
+      footer={<p className="px-2 max-lg:hidden sm:px-3">Keys: J next, K previous, S save, A applied, X not for me, O open job, I research.</p>}
     />
   );
 }
