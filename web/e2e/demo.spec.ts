@@ -105,6 +105,18 @@ test('save, undo, apply, keep a note, and find it all after a refresh', async ({
   await total(page, '9 jobs');
 });
 
+test('just hide it, without a reason', async ({ page }) => {
+  await page.goto('/');
+  await open(page, TOP);
+  await page.getByRole('button', { name: 'Not for me' }).click();
+  await page.getByRole('menuitem', { name: 'Just hide it' }).click();
+  await page.reload();
+  await toList(page);
+  await group(page, 'Hidden jobs 3').click();
+  await expect(row(page, TOP)).toBeVisible();
+  await expect(row(page, TOP)).not.toContainText('You said');
+});
+
 test('hide with a reason, put it back, and undo that', async ({ page }) => {
   await page.goto('/');
   await open(page, TOP);

@@ -13,9 +13,10 @@ interface Props { match: Match; today: string; current: boolean; showLevel: bool
 export function JobRow({ match, today, current, showLevel, onOpen }: Props) {
   const { job } = match;
   const [warning] = match.caution.split('\n');
-  const hiddenFor = match.hiddenReason === 'other' && match.note ? match.note : HIDE_LABEL[match.hiddenReason ?? 'other'];
+  const hiddenFor = match.hiddenReason === 'other' && match.note ? match.note : match.hiddenReason && HIDE_LABEL[match.hiddenReason];
   const why = match.section === 'lower' && warning ? warning.charAt(0).toUpperCase() + warning.slice(1) : '';
-  const detail = match.status === 'hidden' ? `You said: ${hiddenFor}` : why || [briefLocation(job.location), job.salary].filter(Boolean).join(' · ');
+  const facts = why || [briefLocation(job.location), job.salary].filter(Boolean).join(' · ');
+  const detail = match.status === 'hidden' && hiddenFor ? `You said: ${hiddenFor}` : facts;
   return (
     <li className="px-2">
       <button

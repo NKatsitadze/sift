@@ -45,7 +45,7 @@ export function MatchBoard({ matches, hidden, today, updated, footer }: Props) {
   const putBack = (match: Match) => act(foundHidden, match, () => triage.move(match, 'new'));
   const save = (match: Match) => act(nextFrom(match), match, () => triage.move(match, 'saved'));
   const apply = (match: Match) => act(nextFrom(match), match, () => triage.move(match, 'applied'));
-  const hide = (match: Match, reason: HideReason, text?: string) =>
+  const hide = (match: Match, reason: HideReason | null, text?: string) =>
     act(nextFrom(match), match, () => triage.move(match, 'hidden', reason, text));
   const block = (match: Match, reason: CompanyReason) =>
     act(nextFrom(match), match, () => triage.block(match, reason), (other) => other.job.company.toLowerCase() === match.job.company.toLowerCase());

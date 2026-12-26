@@ -16,7 +16,8 @@ interface Props {
   company: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onHide: (reason: HideReason, text?: string) => void;
+  /** No reason: just hide it. */
+  onHide: (reason: HideReason | null, text?: string) => void;
   onBlock: (reason: CompanyReason) => void;
 }
 
@@ -29,7 +30,9 @@ export function HideMenu({ company, open, onOpenChange, onHide, onBlock }: Props
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger asChild><ActionButton Icon={XIcon} label="Not for me" hint="X" /></DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-72">
-        <DropdownMenuLabel>What’s wrong with it?</DropdownMenuLabel>
+        <DropdownMenuItem className="min-h-10 font-semibold lg:min-h-9" onSelect={() => onHide(null)}>Just hide it</DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel>Or say what’s wrong with it</DropdownMenuLabel>
         {HIDE_REASONS.filter((reason) => !isAboutCompany(reason)).map((reason) => (
           <DropdownMenuItem key={reason} className="min-h-10 lg:min-h-9" onSelect={() => (reason === 'other' ? setWriting(true) : onHide(reason))}>
             {HIDE_LABEL[reason]}{reason === 'other' ? '...' : ''}
