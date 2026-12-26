@@ -373,3 +373,26 @@ def test_a_relisted_job_keeps_its_first_date(tmp_path):
     assert j.earliest == NOW - timedelta(days=5) and remove_reason(j, later).startswith("older")
     remember_first_seen([other := job("AI Developer", url=url, days=-60)], f, later)
     assert other.earliest == later      # another role behind the same link is new
+
+
+def test_a_recruiters_rewritten_post_is_the_same_job():
+    """No company, other words, another language: only the title and the contact stay."""
+    def post(title, text, source="telegram:demo_jobs", n=1):
+        return job(title, text=text, source=source, url=f"https://t.me/demo_jobs/{n}", company="")
+    title = "Tech Lead / ERP Architect (Python, PostgreSQL)"
+    old = post(title, "An international group is looking for a technical leader. " * 3 + "CV: Anna@example.com")
+    new = post("Tech Lead / ERP Architect | Python, PostgreSQL", "Международный холдинг ищет технического лидера. " * 3 + "anna@example.com, @anna_hires", n=2)
+    assert len(merge([old, new])) == 1
+    history = History(":memory:")
+    old.verdict = {"georgia": "yes"}
+    history.save([old], NOW, 90)
+    assert history.was_sent(new, "yes")
+
+    apart = [
+        (post(title, "One text here, long enough to count. " * 3 + "@anna_hires"), post(title, "Another text, also long enough to count. " * 3 + "@boris_hires", n=2)),  # two recruiters
+        (post("Senior Frontend Developer", "First client, a bank with its own app. " * 3 + "@anna_hires"), post("Senior Frontend Developer", "Second client, a game studio. " * 4 + "@anna_hires", n=2)),
+        (post("We are looking for a developer to join our team", "First client, a bank. " * 5 + "@anna_hires"), post("We are looking for a developer to join our team", "Second client, a studio. " * 5 + "@anna_hires", n=2)),
+        (post(title, "First client, a bank. " * 5 + "More jobs: @demo_jobs"), post(title, "Second client, a studio. " * 5 + "More jobs: @demo_jobs", n=2)),  # the channel's own name is no contact
+    ]
+    for a, b in apart:
+        assert len(merge([a, b])) == 2, a.title

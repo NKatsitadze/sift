@@ -31,7 +31,7 @@ flowchart LR
 | Folder | |
 |---|---|
 | [`web/`](web) | The website: Next.js, React, TypeScript, Tailwind CSS. Same screens as the real one; the database is replaced by the visitor's browser |
-| [`search/`](search) | The search: Python, Gemini, 234 tests |
+| [`search/`](search) | The search: Python, Gemini, 235 tests |
 | [`database/`](database) | Postgres tables and access rules (Supabase). Each person can read only their own jobs. For reading; the demo doesn't use them |
 
 ## Run it

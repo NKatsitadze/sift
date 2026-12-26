@@ -63,6 +63,21 @@ def hidden_company(c: str) -> bool:
     return norm_company(c) in {"", "nda", "нда", "confidential", "stealth", "stealthstartup"}
 
 
+FILLER = set("""a an and are at for hiring in is join looking of on or our seeking team the to urgent urgently vacancy we with you
+    в во для и ищем ищет ищу команду компанию к ко мы на нужен нужна вакансия срочно по с""".split())
+
+
+def _recruiter_keys(job: Job, title: str) -> set[str]:
+    """A recruiter who hides the company may post one job again in other words, even in another language. The contact and the title stay.
+
+    Only for a long, specific title: "Senior Frontend Developer" from the same recruiter may be a job at another company."""
+    if not job.source.startswith("telegram:") or len(set(title.split()) - FILLER) < 5:
+        return set()
+    channel = job.source.split(":", 1)[1].lower()
+    found = {c.lower().strip(".-") for c in re.findall(r"[\w.+-]+@[\w-]+\.[\w.-]+|(?<![\w.])@\w{4,}", job.text)}
+    return {f"recruiter:{c}|{title}" for c in found if c.lstrip("@") != channel}
+
+
 def keys(job: Job) -> set[str]:
     """Every identity this job is known by. Two jobs sharing any key are the same job."""
     out = set(job.aliases)
@@ -78,6 +93,7 @@ def keys(job: Job) -> set[str]:
         body = "".join(re.findall(r"\w", job.text.lower()))[:400]
         if len(body) > 80:
             out.add(f"text:{body}")
+        out |= _recruiter_keys(job, title)
     if not out:
         out.add(f"post:{job.post_url or job.url}|{title}")
     return out
