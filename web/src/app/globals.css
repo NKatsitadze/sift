@@ -39,7 +39,7 @@
   --radius-xl: 14px;
 }
 
-/* Neutral grays and one deep green, used for the main button, the open job, the active tab and how well a group matches. Amber warns, red means closed. */
+/* Neutral grays and one deep green, used for the main button, the open job, the person's own notes, the active tab and how well a group matches. Amber warns, red means closed. */
 :root {
   color-scheme: light;
   --background: #f4f6f5;

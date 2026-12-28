@@ -4,7 +4,7 @@ import { cn } from '@/shared/lib/utils';
 
 import { briefLocation } from '../lib/location';
 import { LEVEL_LABEL, matchLevel } from '../lib/match-level';
-import { ageLabel, HIDE_LABEL } from '../lib/view';
+import { ageLabel, appliedLabel, HIDE_LABEL } from '../lib/view';
 
 import type { Match } from '../lib/types';
 
@@ -30,7 +30,9 @@ export function JobRow({ match, today, current, showLevel, onOpen }: Props) {
         )}
       >
         <span className="line-clamp-2 leading-snug font-semibold break-words">{job.title}</span>
-        <span className="text-right text-xs leading-6 text-muted-foreground">{ageLabel(job.postedOn, today)}</span>
+        {match.status === 'applied'
+          ? <span className="text-right text-xs leading-6 font-semibold text-good">{appliedLabel(match.appliedOn, today)}</span>
+          : <span className="text-right text-xs leading-6 text-muted-foreground">{ageLabel(job.postedOn, today)}</span>}
         <span className="truncate text-sm">{job.company || 'Company not named'}</span>
         <span className="text-right text-xs leading-5 font-semibold">{showLevel ? LEVEL_LABEL[matchLevel(match)] : ''}</span>
         <span className="col-span-2 flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">

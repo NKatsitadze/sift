@@ -47,6 +47,18 @@ export function ageLabel(postedOn: string, today: string) {
   return days === 1 ? 'Yesterday' : `${days} days ago`;
 }
 
+const DAY = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' });
+const DAY_AND_YEAR = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
+/** When the person applied. The year is only needed once "26 Dec" could mean two different days. */
+export function appliedLabel(appliedOn: string | null, today: string) {
+  if (!appliedOn) return 'Applied';
+  return `Applied ${(daysBetween(appliedOn, today) > 180 ? DAY_AND_YEAR : DAY).format(new Date(appliedOn))}`;
+}
+
+/** Saved and Applied: the latest first. The date the person entered counts more than when they pressed the button. */
+export const latestFirst = (matches: Match[]) => [...matches].sort((first, second) =>
+  (second.appliedOn ?? '').localeCompare(first.appliedOn ?? '') || (second.statusAt ?? '').localeCompare(first.statusAt ?? ''));
+
 /** Job links come from strangers. Anything that isn't a normal web address becomes unusable. */
 export function safeUrl(url: string) {
   try {

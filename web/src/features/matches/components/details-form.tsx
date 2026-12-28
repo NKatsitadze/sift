@@ -1,5 +1,6 @@
 'use client';
 
+import { NotebookPenIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -29,9 +30,13 @@ export function DetailsForm({ match, today }: { match: Match; today: string }) {
     if (!ok) toast.error('Your note didn’t save. Check your connection and change it again.', { description: match.job.title });
   };
 
+  const applied = match.status === 'applied';
   return (
-    <section className="grid gap-4 rounded-xl border bg-card p-4 sm:p-5">
-      {match.status === 'applied' ? (
+    <section className="grid gap-4 rounded-xl border-2 border-brand-mid bg-brand-soft p-4 sm:p-5">
+      <h3 className="flex items-center gap-2 text-lg font-bold">
+        <NotebookPenIcon aria-hidden className="size-5 text-brand" />{applied ? 'My application' : 'My note'}
+      </h3>
+      {applied ? (
         <label className="grid gap-1 text-sm font-semibold">
           Applied on
           <input type="date" value={appliedOn} max={today} onChange={(event) => change({ note, appliedOn: event.target.value })}
@@ -39,7 +44,7 @@ export function DetailsForm({ match, today }: { match: Match; today: string }) {
         </label>
       ) : null}
       <label className="grid gap-1 text-sm font-semibold">
-        My note
+        <span className={applied ? undefined : 'sr-only'}>My note</span>
         <textarea value={note} maxLength={2000} rows={3} placeholder="Only you can see this"
           onChange={(event) => change({ note: event.target.value, appliedOn })}
           className="rounded-lg border border-input bg-card px-3 py-2 text-base font-normal" />

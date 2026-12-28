@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { groupByLevel } from './match-level';
-import { ageLabel, applyFilters, companyUrl, NO_FILTERS, safeUrl, sortMatches, sourceLabel, sourceUrl } from './view';
+import { ageLabel, appliedLabel, applyFilters, companyUrl, latestFirst, NO_FILTERS, safeUrl, sortMatches, sourceLabel, sourceUrl } from './view';
 
 import type { Match } from './types';
 
@@ -38,6 +38,19 @@ it('labels age and sources', () => {
   expect([sourceLabel('telegram:demo_jobs'), sourceLabel('site:board_a')]).toEqual(['@demo_jobs', 'Demo job board A']);
   expect(sourceLabel('company:Zephanta')).toBe('Zephanta careers page');
   expect([sourceUrl('site:board_a'), sourceUrl('telegram:demo_jobs')]).toEqual(['/original?what=board', null]);
+});
+
+it('says when the person applied', () => {
+  const label = (day: string | null) => appliedLabel(day, '2027-01-05');
+  expect([label('2026-12-26'), label('2027-01-05'), label('2026-03-01'), label(null)]).toEqual(['Applied 26 Dec', 'Applied 5 Jan', 'Applied 1 Mar 2026', 'Applied']);
+});
+
+it('puts the latest application first, by the date the person entered', () => {
+  const list = [
+    make('early', { appliedOn: '2026-12-20', statusAt: '2026-12-27T09:00:00Z' }), make('morning', { appliedOn: '2026-12-26', statusAt: '2026-12-26T09:00:00Z' }),
+    make('evening', { appliedOn: '2026-12-26', statusAt: '2026-12-26T19:00:00Z' }), make('none', { statusAt: '2026-12-28T09:00:00Z' }),
+  ];
+  expect(latestFirst(list).map((match) => match.id)).toEqual(['evening', 'morning', 'early', 'none']);
 });
 
 it('filters combine', () => {
