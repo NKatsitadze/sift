@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from recall import labelled, must_find, telegram_jobs, why
 
-from job_radar.geo import classify, classify_job
+from job_radar.geo import COUNTRY, classify, classify_job
 from job_radar.models import Job
 from job_radar.normalize import link_key, merge, split_post
 from job_radar.rules import remove_reason
@@ -89,6 +89,26 @@ def test_location(where, expected):
 
 def test_contradicting_country_list_is_shown_not_removed():
     assert classify_job("Anywhere in the world", ["Germany"]) == "unclear"
+
+
+@pytest.mark.parametrize("where,countries,expected", [
+    ("Remote", ["GE"], "yes"), ("Remote", ["US", "CA", "PL", "GE"], "yes"), ("Remote", ["DE", "PL"], "europe"), ("Remote", ["US", "IN"], "outside"),
+    ("Remote", ["US", "GS"], "outside"),                 # South Georgia is an island near Antarctica
+    ("Remote", ["US", "ZZZ"], "unclear"),                # an unknown code is never taken as "US only"
+    ("Remote", ["USA"], "outside"), ("Remote", ["Poland", "Georgia"], "yes")])
+def test_country_codes(where, countries, expected):
+    assert classify_job(where, countries) == expected
+
+
+def test_a_sites_long_list_for_europe_is_not_a_no():
+    """A job board turns "Europe" into 52 codes without Georgia. The employer only said "Europe"."""
+    europe = [c for c, n in COUNTRY.items() if classify(n) == "europe"]
+    assert len(europe) >= 40 and classify_job("Europe (Remote)", europe) == "unclear" and classify_job("Remote", europe) == "europe"
+    assert classify_job("Europe (Remote)", ["DE", "PL"]) == "europe", "a short list was chosen by the employer"
+
+
+def test_every_country_code_has_one_name():
+    assert len(COUNTRY) == 251 and all(COUNTRY.values()) and [c for c, n in COUNTRY.items() if classify(n) == "yes"] == ["GE"]
 
 
 def test_resume_posts_are_not_jobs():

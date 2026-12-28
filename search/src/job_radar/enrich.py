@@ -83,11 +83,11 @@ def _places(value) -> list[str]:
             name = x.get("name") or ""
             if isinstance(name, dict):
                 name = name.get("name", "")
-            if name.lower() == "georgia" and x.get("@type") == "State":
-                name = "Georgia (US)"
+            if x.get("@type") == "State":      # "GA" is a US state here, not the country Gabon
+                name = "Georgia (US)" if name.lower() == "georgia" else f"State of {name}" if geo.CODE.fullmatch(name) else name
             if name:
                 out.append(name)
-    return out
+    return geo.names(out)
 
 
 def read_page(http, job: Job, now: datetime) -> None:
@@ -153,7 +153,7 @@ def read_pages(http, jobs: list[Job], now: datetime, cache: dict | None = None) 
 
     Going faster got us blocked by a site once. A site that keeps refusing is left alone.
 
-    `cache` keeps what a page said for a day, so repeated runs don't ask the same site again.
+    `cache` keeps what a page said, so runs on the same day don't ask again. Older notes are used only when the site refuses.
     """
     cache = {} if cache is None else cache
     by_host = defaultdict(list)
@@ -182,6 +182,10 @@ def read_pages(http, jobs: list[Job], now: datetime, cache: dict | None = None) 
             if j.page_state != "blocked":     # a block may be temporary: try again next time
                 cache[j.url] = {"at": now.isoformat(), "state": j.page_state, "countries": j.countries, "company": j.company,
                                 "original": j.original.isoformat() if j.original else None, "text": j.page_text}
+            elif hit := cache.get(j.url):         # refused today, but the site told us something earlier
+                _apply(j, hit)
+                if hit["state"] != "closed":      # it may have closed since then
+                    j.page_state = "blocked"
 
 
 def note_unread(jobs: list[Job]) -> list[str]:
@@ -200,7 +204,7 @@ def note_unread(jobs: list[Job]) -> list[str]:
 def _apply(job: Job, hit: dict) -> None:
     job.page_state, job.page_text = hit["state"], hit["text"]
     if OWN not in job.notes:
-        job.countries = hit["countries"] or job.countries
+        job.countries = geo.names(hit["countries"]) or job.countries
     job.company = job.company or hit["company"]
     if hit["original"]:
         day = datetime.fromisoformat(hit["original"])

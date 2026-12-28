@@ -103,7 +103,7 @@ def weworkremotely(http, since, role: Role):
 def jobicy(http, since, role: Role):
     base = "https://jobicy.com/api/v2/remote-jobs"
     for p in role.jobicy:
-        r = http.get(base, params={"count": 50, **p})
+        r = http.get(base, params={"count": 100, **p})
         if r.status_code in (400, 404):   # the site answers "no jobs for this filter" this way
             continue
         r.raise_for_status()

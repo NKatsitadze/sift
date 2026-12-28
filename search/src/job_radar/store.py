@@ -90,6 +90,10 @@ class RemoteHistory(History):
                         headers={"Prefer": "resolution=merge-duplicates,return=minimal"})
         self.store.call("DELETE", f"/rest/v1/sent_keys?user_id=eq.{self.user}&key=like.profile:*&key=neq.profile:{mark}")
 
+    def remember_full(self, now: datetime) -> None:
+        self.store.call("POST", "/rest/v1/sent_keys?on_conflict=user_id,key", json=[{"user_id": self.user, "key": "full:last", "reach": "yes", "sent_at": now.isoformat()}],
+                        headers={"Prefer": "resolution=merge-duplicates,return=minimal"})
+
     def save(self, *_, **__) -> None:
         raise NotImplementedError("Store.save records the jobs and the sent keys together")
 

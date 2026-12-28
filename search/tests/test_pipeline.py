@@ -10,6 +10,7 @@ from test_rules import NOW, job
 from job_radar import cli, report
 from job_radar.cli import pipeline, remember_first_seen
 from job_radar.enrich import article_link, follow_articles, note_unread, page_state, read_page, read_pages
+from job_radar.geo import classify_job
 from job_radar.history import History
 from job_radar.http import ai_allowed
 from job_radar.normalize import keys, link_key, merge, norm_company, norm_title, split_post
@@ -54,6 +55,34 @@ def test_page_gives_full_country_list_and_original_date():
     j = job(url=URL, text="short", location="Albania + 7 more")
     read_page(FakeHttp(ld(datePosted="2026-10-01", applicantLocationRequirements=[{"@type": "Country", "name": n} for n in ("Albania", "Georgia")])), j, NOW)
     assert j.countries == ["Albania", "Georgia"] and j.earliest.month == 10
+
+
+def test_country_codes_on_a_page_are_read_as_names():
+    """A job board writes "US, PL, GE". Only US was understood, so jobs open to Georgia were removed as US-only."""
+    def read(*places):
+        j = job(url=URL, text="short", location="Remote")
+        read_page(FakeHttp(ld(applicantLocationRequirements=list(places))), j, NOW)
+        return j.countries, classify_job(j.location, j.countries)
+    country = lambda c: {"@type": "Country", "name": c}     # noqa: E731
+    assert read(*map(country, ("US", "PL", "GE"))) == (["United States", "Poland", "Georgia"], "yes")
+    assert read(country("US"), country("CA")) == (["United States", "Canada"], "outside")
+    assert read(country("US"), {"@type": "State", "name": "GA"})[1] == "outside", "the US state"
+    cached = {URL: {"at": NOW.isoformat(), "state": "open", "countries": ["DE", "GE"], "company": "", "original": None, "text": ""}}
+    read_pages(None, [j := job(url=URL)], NOW, cached)
+    assert j.countries == ["Germany", "Georgia"], "pages remembered before this was fixed"
+
+
+@pytest.mark.parametrize("before,after", [("closed", "closed"), ("open", "blocked")])
+def test_a_refused_page_is_judged_by_what_it_said_before(before, after):
+    """Some sites refuse now and then. A job one showed as closed last week must not come back as a match."""
+    class Refuses(FakeHttp):
+        def get(self, url, **kw): return httpx.Response(403, request=httpx.Request("GET", url))
+    old = {"at": (NOW - timedelta(days=5)).isoformat(), "state": before, "countries": ["PL", "GE"], "company": "Acme", "text": "",
+           "original": (NOW - timedelta(days=30)).isoformat()}
+    cache = {URL: dict(old)}
+    read_pages(Refuses(), [j := job(url=URL)], NOW, cache)
+    assert (j.page_state, j.countries, (NOW - j.earliest).days) == (after, ["Poland", "Georgia"], 30)
+    assert cache[URL] == old, "an old note never looks fresh"
 
 
 def test_page_text_is_kept_only_where_ai_use_is_allowed():
@@ -322,8 +351,11 @@ def test_a_refused_page_is_never_a_confirmed_match():
     warnings = note_unread(jobs)
     assert len(warnings) == 1 and warnings[0].startswith("closed.example")
     assert [report.place(j)[0] for j in jobs] == [report.CHECK] * 3 + [report.BEST]
+    assert report.warnings(jobs[0], report.CHECK)[0] == ("May already be closed: closed.example doesn't let us open its pages. "
+                                                         "Check that it's still open and where you can work from")
     jobs[0].countries = ["Georgia"]
     assert report.place(jobs[0])[0] == report.BEST
+    assert report.warnings(jobs[0], report.BEST)[0].endswith("Check that it's still open"), "said for every job we couldn't open"
 
 
 def test_a_channel_slogan_is_not_the_jobs_location():

@@ -60,6 +60,15 @@ class History:
             self.db.execute("delete from sent where key like 'profile:%'")
             self.db.execute("insert into sent (key, at, reach) values (?,?,'yes')", (f"profile:{mark}", now.isoformat()))
 
+    def full_due(self, now: datetime, days: int) -> bool:
+        """True when the last complete look at the whole age window is `days` old, or never happened."""
+        row = self.db.execute("select at from sent where key = 'full:last'").fetchone()
+        return not row or now - datetime.fromisoformat(row[0]) > timedelta(days=days)
+
+    def remember_full(self, now: datetime) -> None:
+        with self.db:
+            self.db.execute("insert or replace into sent (key, at, reach) values ('full:last',?,'yes')", (now.isoformat(),))
+
     def last_run(self) -> datetime | None:
         row = self.db.execute("select max(at) from runs").fetchone()
         return datetime.fromisoformat(row[0]) if row and row[0] else None

@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from .models import UNPROVEN, Job
 from .roles import GONE, PUT_LOWER, WEAK
@@ -74,8 +75,10 @@ def warnings(job: Job, section: str) -> list[str]:
     unread = []
     if UNPROVEN in job.notes and job.verdict["georgia"] == "yes":
         unread = ["Only We Work Remotely says it's open worldwide, and it is often wrong. Check the company's own page"]
-    elif unconfirmed(job):
-        unread = ["The job page couldn't be opened, so check its location and that it's still open"]
+    elif "unread" in job.notes:
+        host = urlsplit(job.url).netloc.lower().removeprefix("www.")
+        unread = [f"May already be closed: {host} doesn't let us open its pages. Check that it's still open"
+                  + ("" if job.countries else " and where you can work from")]
     blocker = [job.verdict["blocker"]] if job.verdict["blocker"] and section != LOWER else []
     return [*(why_lower(job).split("; ") if section == LOWER else []), *blocker, *unread, *concerns(job)]
 

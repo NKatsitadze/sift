@@ -17,7 +17,7 @@ NO_FIT = "no longer fits your profile"
 # Lines that depended on the profile and are decided anew. Every other reason stays.
 _PROFILE = re.compile(rf"^(?:\d+\+ years|staff or lead|junior level|senior level|pays less than your minimum|{'|'.join(PUT_LOWER.values())}|{NO_FIT})$", re.I)
 _LANGUAGE = re.compile(r"fluen|native|speak|language|proficien", re.I)
-_NOTE = re.compile(r"^(?:Mentions US working hours|You would work directly|The job page couldn|Only We Work Remotely)")
+_NOTE = re.compile(r"^(?:Mentions US working hours|You would work directly|The job page couldn|May already be closed|Only We Work Remotely)")
 _EUROPE = re.compile(r"^(?:EU or specific European|listed for )")
 
 
@@ -56,7 +56,7 @@ def again(row: dict, job: Job, person: Profile) -> dict:
     elif old != "lower":
         section = old
     else:
-        sure = before == "yes" and geo.classify(job.location) == "yes" and not any(x.startswith(("The job page", "Only We Work")) for x in notes)
+        sure = before == "yes" and geo.classify(job.location) == "yes" and not any(x.startswith(("The job page", "May already be closed", "Only We Work")) for x in notes)
         section = "best" if sure else "check"
     known = {x.lower() for x in stay}
     return {"id": row["id"], "section": section, "fit": v["fit"], "role": v["role"], "frontend_share": v["frontend_share"], "years_min": min(v["years_min"], 50),

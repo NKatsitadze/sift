@@ -156,9 +156,10 @@ def search(person: Profile, history: History, cfg: dict, http, ai, a, now: datet
     """One complete search for one person: their sources, rules, scores, history and list."""
     since = now - timedelta(days=cfg["max_age_days"] + 1)
     last, changed = history.last_run(), not history.searched(person.mark)
-    if last and not a.full and not changed:
+    full = not last or a.full or changed or history.full_due(now, cfg["full_every_days"])
+    if not full:
         since = max(since, min(now - timedelta(days=cfg["recheck_days"]), last - timedelta(days=1)))
-    print(f"Reading sources since {since:%d %b}{' (new or changed profile)' if changed else ''}...")
+    print(f"Reading sources since {since:%d %b}{' (new or changed profile)' if changed else ' (the weekly look at everything)' if full and not a.full else ''}...")
     jobs, coverage, warnings = collect(http, cfg["search"][person.role], since, ROLES[person.role])
     if not jobs:
         raise RuntimeError("Nothing could be read. " + "; ".join(warnings))
@@ -167,7 +168,7 @@ def search(person: Profile, history: History, cfg: dict, http, ai, a, now: datet
     pages = json.loads(page_file.read_text()) if page_file.exists() else {}
     waiting = store.open_matches(user) if store and changed and ai else []     # before saving, so today's new jobs aren't in it
     shown, removed, more = pipeline(jobs, history, now, cfg, person, http, ai, scores, pages)
-    cutoff = (now - timedelta(days=1)).isoformat()
+    cutoff = (now - timedelta(days=cfg["max_age_days"])).isoformat()
     page_file.write_text(json.dumps({u: p for u, p in pages.items() if p["at"] > cutoff}, ensure_ascii=False))
     # If a source failed, don't count this run as complete, so the next one looks back far enough.
     complete = not any("failed" in w or "HTTP" in w for w in warnings)
@@ -185,6 +186,8 @@ def search(person: Profile, history: History, cfg: dict, http, ai, a, now: datet
         history.reject([j for j, why in removed if why.startswith("AI: ") and why != "AI: turned down before"], now, person.text)
         if complete and not unfinished and ai:
             history.remember_profile(person.mark, now)
+        if complete and full:
+            history.remember_full(now)
     elif waiting:
         print(f"Would sort again: {len(changes)} of {len(waiting)}")
     for s, v in shown.items():
@@ -207,10 +210,14 @@ def search_everyone(store: Store, cfg: dict, http, ai, a, now: datetime) -> int:
         if not person.ready or person.role not in cfg["search"]:
             print("Skipped: this role has no search yet.")
             continue
+        history = RemoteHistory(store, user)
+        if a.if_due and (last := history.last_run()) and now - last < timedelta(hours=cfg["min_hours_between"]):
+            print(f"Skipped: already searched at {last.astimezone(now.tzinfo):%H:%M}.")
+            continue
         if ai:
             ai.left = cfg["ai"]["max_requests"]     # each person gets the full allowance
         try:
-            search(person, RemoteHistory(store, user), cfg, http, ai, a, now, ROOT / f"reports/person-{n}", store, user)
+            search(person, history, cfg, http, ai, a, now, ROOT / f"reports/person-{n}", store, user)
         except Exception as e:   # noqa: BLE001 - reported, and the run ends as failed
             failed += 1
             print(f"FAILED for person {n}: {type(e).__name__}: {e}"[:400])
@@ -224,6 +231,7 @@ def main() -> None:
     p.add_argument("--full", action="store_true", help="read the whole age window again, not just recent days")
     p.add_argument("--site", action="store_true", help="search for everyone on the website, each with their own profile, and send the results there")
     p.add_argument("--profile", type=Path, help="try the profile in this .toml file instead of the one in config.toml; remembers nothing")
+    p.add_argument("--if-due", action="store_true", help="with --site: skip people whose last complete search was only a few hours ago")
     p.add_argument("--user", default="", help="with --site: only the person with this email")
     a = p.parse_args()
     cfg = tomllib.loads((ROOT / "config.toml").read_text())

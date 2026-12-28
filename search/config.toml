@@ -3,6 +3,8 @@
 max_age_days = 21      # older jobs are removed, counted from the earliest known date
 history_days = 90      # how long a sent job is remembered
 recheck_days = 3       # later runs re-read this many days so late posts aren't missed
+full_every_days = 7    # and this often a run reads all max_age_days again: some sites add jobs with an old date
+min_hours_between = 6  # with --if-due, a run is skipped when the last one finished less than this ago
 
 [ai]
 model = "gemini-3.5-flash-lite"   # must have a free tier

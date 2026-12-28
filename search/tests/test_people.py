@@ -1,6 +1,7 @@
 """One search per person, and sorting a list again after a profile change. No real database or network."""
 from argparse import Namespace
 from dataclasses import replace
+from datetime import timedelta
 
 import httpx
 import pytest
@@ -11,8 +12,8 @@ from test_store import store
 from job_radar import cli
 from job_radar.resort import resort
 
-ARGS = {"user": "", "full": False, "preview": False}
-CFG = {"max_age_days": 21, "history_days": 90, "recheck_days": 3, "search": {"developer": {"telegram": [], "sites": []}}, "ai": {"batch": 5, "max_requests": 100}}
+ARGS = {"user": "", "full": False, "preview": False, "if_due": False}
+CFG = {"max_age_days": 21, "history_days": 90, "recheck_days": 3, "full_every_days": 7, "min_hours_between": 6, "search": {"developer": {"telegram": [], "sites": []}}, "ai": {"batch": 5, "max_requests": 100}}
 
 
 def row(n, section="best", caution="", **kw):
@@ -120,6 +121,34 @@ def test_a_profile_change_means_one_long_look_and_one_sorting(world):
     site.list = [("u1", "a@x.com", replace(ME, min_salary=2000))]
     go(site)
     assert looks == [22, 3, 3, 22] and len(site.sorted) == 2
+
+
+def test_everything_is_read_again_once_a_week(world):
+    """Some sites add jobs with an old date, which the short daily look never sees."""
+    looks, go = world
+    site = Site([("u1", "a@x.com", ME)])
+    rows, age = site.rows, [0]
+    site.rows = lambda path: [{**r, "sent_at": (NOW - timedelta(days=age[0])).isoformat()} if r.get("key") == "full:last" else r for r in rows(path)]
+    go(site)
+    go(site)
+    age[0] = 6
+    go(site)
+    assert looks == [22, 3, 3]
+    age[0] = 8
+    go(site, preview=True)
+    go(site)
+    age[0] = 0
+    go(site)
+    assert looks == [22, 3, 3, 22, 22, 3], "a trial doesn't count as the weekly look"
+
+
+@pytest.mark.parametrize("hours,if_due,runs", [(5, True, 0), (7, True, 1), (5, False, 1)])
+def test_a_backup_start_does_nothing_after_a_finished_search(world, capsys, hours, if_due, runs):
+    looks, go = world
+    site = Site([("u1", "a@x.com", ME)])
+    site.runs["u1"] = [{"finished_at": (NOW - timedelta(hours=hours)).isoformat()}]
+    assert go(site, if_due=if_due) == 0 and len(looks) == runs
+    assert ("already searched" in capsys.readouterr().out) is (runs == 0)
 
 
 def test_an_unfinished_sorting_continues_next_time(world):
